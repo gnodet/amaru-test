@@ -23,4 +23,11 @@ public class StringUtils {
         }
         return input.substring(0, maxLength) + "...";
     }
+
+    public static int wordCount(String input) {
+        if (input == null || input.trim().isEmpty()) {
+            return 0;
+        }
+        return input.trim().split("\\s+").length;
+    }
 }
