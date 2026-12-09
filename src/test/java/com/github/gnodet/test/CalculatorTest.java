@@ -31,4 +31,14 @@ class CalculatorTest {
     void throwsOnDivisionByZero() {
         assertThrows(ArithmeticException.class, () -> calc.divide(1, 0));
     }
+
+    @Test
+    void computesModulo() {
+        assertEquals(1, calc.modulo(7, 3));
+    }
+
+    @Test
+    void throwsOnModuloByZero() {
+        assertThrows(ArithmeticException.class, () -> calc.modulo(1, 0));
+    }
 }
