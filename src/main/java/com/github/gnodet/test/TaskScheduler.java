@@ -15,14 +15,25 @@ public class TaskScheduler {
     }
 
     private final Duration pollInterval;
+    private final int maxWorkers;
     private final Map<String, TaskState> tasks = new ConcurrentHashMap<>();
     private final Map<String, Instant> wakeSchedule = new ConcurrentHashMap<>();
+    private volatile Instant nextFullTick;
 
     public TaskScheduler(Duration pollInterval) {
+        this(pollInterval, Integer.MAX_VALUE);
+    }
+
+    public TaskScheduler(Duration pollInterval, int maxWorkers) {
         if (pollInterval == null || pollInterval.isNegative() || pollInterval.isZero()) {
             throw new IllegalArgumentException("Poll interval must be positive");
         }
+        if (maxWorkers < 1) {
+            throw new IllegalArgumentException("Max workers must be at least 1");
+        }
         this.pollInterval = pollInterval;
+        this.maxWorkers = maxWorkers;
+        this.nextFullTick = Instant.now().plus(pollInterval);
     }
 
     public void submit(String taskId) {
@@ -40,6 +51,10 @@ public class TaskScheduler {
         } else {
             wakeSchedule.put(taskId, Instant.now());
         }
+    }
+
+    public void onSessionEnd(String taskId, TaskState newState) {
+        transition(taskId, newState);
     }
 
     public boolean needsSlot(TaskState state) {
@@ -69,5 +84,33 @@ public class TaskScheduler {
 
     public Duration getPollInterval() {
         return pollInterval;
+    }
+
+    public int getMaxWorkers() {
+        return maxWorkers;
+    }
+
+    public long getActiveWorkerCount() {
+        return tasks.values().stream()
+                .filter(state -> state == TaskState.IN_PROGRESS)
+                .count();
+    }
+
+    public long getSlotCount() {
+        return tasks.values().stream()
+                .filter(this::needsSlot)
+                .count();
+    }
+
+    public boolean canAcceptWork() {
+        return getSlotCount() < maxWorkers;
+    }
+
+    public Instant getNextFullTickTime() {
+        return nextFullTick;
+    }
+
+    public void advanceFullTick() {
+        this.nextFullTick = Instant.now().plus(pollInterval);
     }
 }
